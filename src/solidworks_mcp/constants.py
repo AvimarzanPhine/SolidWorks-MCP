@@ -281,3 +281,12 @@ SW_COMPONENT_RESOLVED = 2  # swComponentFullyResolved
 
 # swSuppressionError_e, the result of IComponent2.SetSuppression2.
 SUPPRESSION_ERRORS = {0: "bad component", 1: "bad state", 2: "change ok", 3: "change failed"}
+
+# Custom properties: swCustomInfoType_e by the name set_custom_property takes,
+# and back for reading.
+CUSTOM_PROPERTY_TYPES = {"text": 30, "number": 3, "double": 5, "yesno": 11, "date": 64}
+CUSTOM_PROPERTY_TYPE_NAMES = {code: name for name, code in CUSTOM_PROPERTY_TYPES.items()}
+SW_CUSTOM_PROPERTY_REPLACE_VALUE = 2  # swCustomPropertyReplaceValue
+SW_CUSTOM_INFO_ADD_OK = 0             # swCustomInfoAddResult_AddedOrChanged
+CUSTOM_PROPERTY_ADD_RESULTS = {1: "generic failure", 2: "type differs from the existing property",
+                               3: "type differs from the one given", 4: "type differs from a legacy property"}

@@ -1279,6 +1279,27 @@ async def set_component_suppression(name: str, suppressed: bool = True,
 
 
 @mcp.tool()
+async def get_custom_properties(configuration: str = "") -> dict:
+    """Custom properties of the current document: the file's (configuration "",
+    what a title block or vault data card reads) or one configuration's. Each
+    with its value as typed (a link like '"SW-Mass@Part1.SLDPRT"' stays as
+    typed), the value it resolves to (in the document's own units: a mass
+    link reads grams in a gram template), and its type.
+    """
+    return await _call(_session.get_custom_properties, configuration)
+
+
+@mcp.tool()
+async def set_custom_property(name: str, value: str, configuration: str = "",
+                              property_type: str = "text") -> dict:
+    """Add a custom property or change its value, on the file (configuration "")
+    or on one configuration. property_type for a new one: "text", "number",
+    "double", "yesno" or "date". Read back; refused on a file open read-only.
+    """
+    return await _call(_session.set_custom_property, name, value, configuration, property_type)
+
+
+@mcp.tool()
 async def check_interference() -> dict:
     """Report component pairs whose solids overlap, with the volume in mm^3.
 

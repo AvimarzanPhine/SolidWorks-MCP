@@ -147,6 +147,11 @@ from .constants import (
     SUPPRESSION_ERRORS,
     SW_COMPONENT_RESOLVED,
     SW_CONFIG_OPTION_DONT_ACTIVATE,
+    CUSTOM_PROPERTY_ADD_RESULTS,
+    CUSTOM_PROPERTY_TYPE_NAMES,
+    CUSTOM_PROPERTY_TYPES,
+    SW_CUSTOM_INFO_ADD_OK,
+    SW_CUSTOM_PROPERTY_REPLACE_VALUE,
 )
 from .errors import SolidWorksError
 from .mesh_tools import area, compare_sections, extents, load_mesh, section, simplify
@@ -7215,6 +7220,62 @@ class SolidWorksSession:
                 model.EditRebuild3()
         result["active"] = self._active_configuration_name(model)
         return result
+
+    # --- custom properties --------------------------------------------------------
+
+    def _property_manager(self, model, configuration: str):
+        """The custom property manager of the file ("") or of a configuration."""
+        config = self._configuration_named(model, configuration) if configuration else ""
+        ext = binding.wrap(model.Extension, self._mod.IModelDocExtension)
+        manager = binding.wrap(ext.CustomPropertyManager(config), self._mod.ICustomPropertyManager)
+        if manager is None:
+            raise SolidWorksError("SolidWorks gave no custom property manager.")
+        return manager, config
+
+    def _property_entry(self, manager, name: str) -> dict:
+        result = manager.Get6(name, False)
+        value, resolved = (result[1], result[2]) if isinstance(result, tuple) else ("", "")
+        kind = manager.GetType2(name)
+        return {"name": name, "value": value or "", "resolved": resolved or "",
+                "type": CUSTOM_PROPERTY_TYPE_NAMES.get(kind, f"type {kind}")}
+
+    @_reads_only
+    def get_custom_properties(self, configuration: str = "") -> dict:
+        """The current document's custom properties: of the file (configuration
+        "", the File Properties a title block or vault card reads), or of one
+        configuration. Each with its value as typed (a link such as
+        '"SW-Mass@Part1.SLDPRT"' stays as typed), the value it resolves to in the
+        document's own units (grams in a gram template), and its type."""
+        model = self._require_model()
+        manager, config = self._property_manager(model, configuration)
+        names = list(manager.GetNames() or ())
+        return {"ok": True, "configuration": config or None, "count": len(names),
+                "properties": [self._property_entry(manager, name) for name in names]}
+
+    def set_custom_property(self, name: str, value: str, configuration: str = "",
+                            property_type: str = "text") -> dict:
+        """Add a custom property, or change its value: on the file (configuration
+        "") or on one configuration. property_type: 'text', 'number', 'double',
+        'yesno' or 'date' (used when it is new; an existing one keeps its type).
+        Read back. A file open read-only is refused (SolidWorks would ignore it)."""
+        model = self._require_model()
+        self._refuse_read_only(model, f"set custom property '{name}'")
+        name = (name or "").strip()
+        if not name:
+            raise SolidWorksError("Give the custom property a name.")
+        kind = (property_type or "").lower().strip()
+        if kind not in CUSTOM_PROPERTY_TYPES:
+            raise SolidWorksError(f"Unknown property type '{property_type}'. Use one of: {sorted(CUSTOM_PROPERTY_TYPES)}.")
+        manager, config = self._property_manager(model, configuration)
+        existed = name in list(manager.GetNames() or ())
+        code = manager.Add3(name, CUSTOM_PROPERTY_TYPES[kind], str(value), SW_CUSTOM_PROPERTY_REPLACE_VALUE)
+        if code != SW_CUSTOM_INFO_ADD_OK:
+            raise SolidWorksError(f"SolidWorks did not set custom property '{name}' "
+                                  f"({CUSTOM_PROPERTY_ADD_RESULTS.get(code, f'code {code}')}).")
+        entry = self._property_entry(manager, name)
+        if entry["value"] != str(value):
+            raise SolidWorksError(f"Custom property '{name}' reads back '{entry['value']}', not '{value}'.")
+        return {"ok": True, "configuration": config or None, "created": not existed, **entry}
 
     # --- interference ---------------------------------------------------------
 

@@ -286,6 +286,11 @@ stray drag in SolidWorks can change the part.
   added configuration without a word, so the tools refuse and say why. In an
   assembly, `set_component_suppression(name, True, configuration="Lite")`
   suppresses a component in one configuration only.
+- **Custom properties**: `get_custom_properties()` reads the file's properties
+  (what a title block or a vault data card shows), `get_custom_properties(
+  configuration="Long")` one configuration's. `set_custom_property("Description",
+  "Bracket, left")` adds or changes one and reads it back; a link such as
+  `'"SW-Mass@Bracket.SLDPRT"'` resolves in the document's own units.
 - **Colours**: `set_appearance(rgb=[30, 30, 30], component="Frame-1")` in an
   assembly (the part keeps its own colour), `set_appearance(transparency=0.6,
   component=...)` to see what lies behind a cover, `transparency=0` to make

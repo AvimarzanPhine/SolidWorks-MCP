@@ -278,7 +278,7 @@ The server speaks MCP over **stdio**.
 | `close_part(save)` | Close the current part or assembly; without one, SolidWorks' active document if it is saved |
 | `list_documents` / `activate_document(title)` | The open documents (path, type, unsaved changes) / make one current again, also one never saved |
 
-### Configurations
+### Configurations and custom properties
 
 | Tool | Purpose |
 |---|---|
@@ -286,6 +286,8 @@ The server speaks MCP over **stdio**.
 | `activate_configuration(name)` | Make a configuration active and rebuild; for an assembly, the components suppressed in it |
 | `add_configuration(name, description, parent, activate)` | Add a configuration (a copy of the active one, or derived from `parent`) |
 | `delete_configuration(name)` | Delete a configuration; refused with the reason for the active one, the only one, or a read-only (checked-in) file |
+| `get_custom_properties(configuration)` | Custom properties of the file (`""`) or of a configuration: value as typed, resolved value, type |
+| `set_custom_property(name, value, configuration, property_type)` | Add or change a custom property (text, number, double, yesno, date), read back; refused on a read-only file |
 
 ### Assembly tools
 
